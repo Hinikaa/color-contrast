@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>color-contrast</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #ffffff; --fg: #1a1a1a; --muted: #666; --border: #d8d8d8; --panel: #f6f6f7;
+    --ok-border: #2e7d32; --ok-bg: #eaf7ec; --bad-border: #c62828; --bad-bg: #fdecec;
+    --mono: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", Menlo, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #14161a; --fg: #e7e7e7; --muted: #9a9a9a; --border: #2d3036; --panel: #1c1f24;
+      --ok-border: #4caf50; --ok-bg: #16311c; --bad-border: #d05050; --bad-bg: #3a1616;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 2rem 1.25rem 4rem; background: var(--bg); color: var(--fg);
+    font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+  }
+  main { max-width: 700px; margin: 0 auto; }
+  h1 { font-size: 1.25rem; font-weight: 600; margin: 0 0 .25rem; }
+  p.lede { color: var(--muted); margin: 0 0 1.5rem; }
+  .row { display: flex; gap: 1rem; margin-bottom: 1rem; flex-wrap: wrap; }
+  .field { display: flex; align-items: center; gap: .5rem; }
+  .field label { font-size: .85rem; color: var(--muted); width: 5.5rem; }
+  input[type="color"] { width: 2.5rem; height: 2.2rem; border: 1px solid var(--border); border-radius: 6px; padding: 2px; background: var(--panel); }
+  input[type="text"] {
+    width: 8rem; font-family: var(--mono); font-size: 13px; padding: .5rem .6rem;
+    background: var(--panel); color: var(--fg); border: 1px solid var(--border); border-radius: 6px;
+  }
+  #preview {
+    border: 1px solid var(--border); border-radius: 6px; padding: 2rem; text-align: center;
+    font-size: 1.4rem; margin-bottom: 1rem;
+  }
+  #ratio { font-size: 1.6rem; font-weight: 600; font-family: var(--mono); }
+  .badges { display: flex; gap: .5rem; margin: .75rem 0 1.25rem; flex-wrap: wrap; }
+  .badge { padding: .3rem .7rem; border-radius: 999px; font-size: .8rem; border: 1px solid var(--border); }
+  .badge.pass { border-color: var(--ok-border); background: var(--ok-bg); }
+  .badge.fail { border-color: var(--bad-border); background: var(--bad-bg); }
+  #suggestion { font-size: .9rem; color: var(--muted); }
+  #suggestion a { color: inherit; font-family: var(--mono); cursor: pointer; text-decoration: underline; }
+</style>
+</head>
+<body>
+<main>
+  <h1>color-contrast</h1>
+  <p class="lede">WCAG contrast ratio checker with an accessible-pair suggestion.</p>
+
+  <div class="row">
+    <div class="field">
+      <label for="fg-picker">Text</label>
+      <input type="color" id="fg-picker" value="#767676">
+      <input type="text" id="fg-hex" value="#767676">
+    </div>
+    <div class="field">
+      <label for="bg-picker">Background</label>
+      <input type="color" id="bg-picker" value="#ffffff">
+      <input type="text" id="bg-hex" value="#ffffff">
+    </div>
+  </div>
+
+  <div id="preview">The quick brown fox jumps over the lazy dog</div>
+
+  <div id="ratio">-</div>
+  <div class="badges" id="badges"></div>
+  <div id="suggestion"></div>
+</main>
+
+<script>
+function hexToRgb(hex) {
+  hex = hex.replace("#", "").trim();
+  if (hex.length === 3) hex = hex.split("").map((c) => c + c).join("");
+  if (!/^[0-9a-fA-F]{6}$/.test(hex)) return null;
+  const num = parseInt(hex, 16);
+  return [(num >> 16) & 255, (num >> 8) & 255, num & 255];
+}
+
+function rgbToHex([r, g, b]) {
+  return "#" + [r, g, b].map((c) => Math.round(c).toString(16).padStart(2, "0")).join("");
+}
+
+function relativeLuminance([r, g, b]) {
+  const linearize = (c) => {
+    c /= 255;
+    return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+  };
+  const [R, G, B] = [r, g, b].map(linearize);
+  return 0.2126 * R + 0.7152 * G + 0.0722 * B;
+}
+
+function contrastRatio(rgb1, rgb2) {
+  const L1 = relativeLuminance(rgb1);
+  const L2 = relativeLuminance(rgb2);
+  const [lighter, darker] = L1 > L2 ? [L1, L2] : [L2, L1];
+  return (lighter + 0.05) / (darker + 0.05);
+}
+
+function rgbToHsl([r, g, b]) {
+  r /= 255; g /= 255; b /= 255;
+  const max = Math.max(r, g, b), min = Math.min(r, g, b);
+  let h, s, l = (max + min) / 2;
+  if (max === min) { h = s = 0; }
+  else {
+    const d = max - min;
+    s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+    if (max === r) h = (g - b) / d + (g < b ? 6 : 0);
+    else if (max === g) h = (b - r) / d + 2;
+    else h = (r - g) / d + 4;
+    h /= 6;
+  }
+  return [h, s, l];
+}
+
+function hslToRgb([h, s, l]) {
+  if (s === 0) { const v = l * 255; return [v, v, v]; }
+  const hue2rgb = (p, q, t) => {
+    if (t < 0) t += 1;
+    if (t > 1) t -= 1;
+    if (t < 1 / 6) return p + (q - p) * 6 * t;
+    if (t < 1 / 2) return q;
+    if (t < 2 / 3) return p + (q - p) * (2 / 3 - t) * 6;
+    return p;
+  };
+  const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+  const p = 2 * l - q;
+  return [hue2rgb(p, q, h + 1 / 3) * 255, hue2rgb(p, q, h) * 255, hue2rgb(p, q, h - 1 / 3) * 255];
+}
+
+// Darkens or lightens the foreground (whichever direction is already
+// further from the background) in HSL lightness steps until it clears
+// the given ratio, or gives up after a full sweep -- some background
+// colors simply have no same-hue foreground that reaches AAA.
+function suggestForAA(fgRgb, bgRgb, targetRatio) {
+  const bgL = relativeLuminance(bgRgb);
+  const [h, s, l] = rgbToHsl(fgRgb);
+  const goDarker = bgL > 0.18; // background is light-ish: darken text; else lighten it
+  for (let step = 0; step <= 100; step++) {
+    const newL = goDarker ? Math.max(0, l - step / 100) : Math.min(1, l + step / 100);
+    const candidate = hslToRgb([h, s, newL]);
+    if (contrastRatio(candidate, bgRgb) >= targetRatio) {
+      return rgbToHex(candidate);
+    }
+  }
+  return null;
+}
+
+function badge(label, pass) {
+  return `<span class="badge ${pass ? "pass" : "fail"}">${label} ${pass ? "pass" : "fail"}</span>`;
+}
+
+function render() {
+  const fgHex = document.getElementById("fg-hex").value;
+  const bgHex = document.getElementById("bg-hex").value;
+  const fgRgb = hexToRgb(fgHex);
+  const bgRgb = hexToRgb(bgHex);
+  const suggestionEl = document.getElementById("suggestion");
+
+  if (!fgRgb || !bgRgb) {
+    document.getElementById("ratio").textContent = "invalid hex color";
+    document.getElementById("badges").innerHTML = "";
+    suggestionEl.textContent = "";
+    return;
+  }
+
+  document.getElementById("fg-picker").value = fgHex.length === 4 ? rgbToHex(fgRgb) : fgHex;
+  document.getElementById("bg-picker").value = bgHex.length === 4 ? rgbToHex(bgRgb) : bgHex;
+
+  const preview = document.getElementById("preview");
+  preview.style.color = fgHex;
+  preview.style.background = bgHex;
+
+  const ratio = contrastRatio(fgRgb, bgRgb);
+  document.getElementById("ratio").textContent = ratio.toFixed(2) + ":1";
+
+  const checks = [
+    ["AA large", ratio >= 3],
+    ["AA normal", ratio >= 4.5],
+    ["AAA large", ratio >= 4.5],
+    ["AAA normal", ratio >= 7],
+  ];
+  document.getElementById("badges").innerHTML = checks.map(([label, pass]) => badge(label, pass)).join("");
+
+  if (ratio < 4.5) {
+    const suggestion = suggestForAA(fgRgb, bgRgb, 4.5);
+    suggestionEl.innerHTML = suggestion
+      ? `Fails AA normal text. Try <a id="apply-suggestion">${suggestion}</a> for the text color instead (${contrastRatio(hexToRgb(suggestion), bgRgb).toFixed(2)}:1).`
+      : "Fails AA normal text, and no same-hue adjustment reaches it -- try a different hue.";
+    const applyLink = document.getElementById("apply-suggestion");
+    if (applyLink) {
+      applyLink.addEventListener("click", () => {
+        document.getElementById("fg-hex").value = suggestion;
+        render();
+      });
+    }
+  } else {
+    suggestionEl.textContent = "";
+  }
+}
+
+for (const id of ["fg-hex", "bg-hex"]) {
+  document.getElementById(id).addEventListener("input", render);
+}
+document.getElementById("fg-picker").addEventListener("input", (e) => {
+  document.getElementById("fg-hex").value = e.target.value;
+  render();
+});
+document.getElementById("bg-picker").addEventListener("input", (e) => {
+  document.getElementById("bg-hex").value = e.target.value;
+  render();
+});
+
+render();
+</script>
+</body>
+</html>
