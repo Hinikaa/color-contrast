@@ -1,5 +1,7 @@
 # color-contrast
 
+[Live demo](https://hinikaa.github.io/color-contrast/)
+
 WCAG contrast ratio checker with an accessible-pair suggestion.
 
 ## Overview
