@@ -1,111 +1,797 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>color-contrast</title>
+<title>color-contrast — WCAG 2.1 &amp; APCA Contrast Workbench</title>
 <style>
   :root {
-    color-scheme: light dark;
-    --bg: #ffffff; --fg: #1a1a1a; --muted: #666; --border: #d8d8d8; --panel: #f6f6f7;
-    --ok-border: #2e7d32; --ok-bg: #eaf7ec; --bad-border: #c62828; --bad-bg: #fdecec;
+    --accent: #9ece6a;
+    --accent-strong: #b4df86;
+    --accent-ink: #0f1410;
+    --accent-soft: rgba(158, 206, 106, 0.14);
+    --bg: #0f1117;
+    --surface: #161923;
+    --surface-2: #1d2230;
+    --border: #2a3142;
+    --text: #e6ebf5;
+    --muted: #8b95b0;
+    --ok-border: rgba(158, 206, 106, 0.55);
+    --ok-bg: rgba(158, 206, 106, 0.14);
+    --ok-text: #b7e386;
+    --bad-border: rgba(247, 118, 142, 0.5);
+    --bad-bg: rgba(247, 118, 142, 0.12);
+    --bad-text: #ff98ab;
+    --warn-border: rgba(224, 175, 104, 0.5);
+    --warn-bg: rgba(224, 175, 104, 0.12);
+    --warn-text: #efc384;
+    --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
     --mono: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", Menlo, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Helvetica, Arial, sans-serif;
   }
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --bg: #14161a; --fg: #e7e7e7; --muted: #9a9a9a; --border: #2d3036; --panel: #1c1f24;
-      --ok-border: #4caf50; --ok-bg: #16311c; --bad-border: #d05050; --bad-bg: #3a1616;
+
+  html[data-theme="light"] {
+    --accent: #4c8618;
+    --accent-strong: #3c6e10;
+    --accent-ink: #ffffff;
+    --accent-soft: rgba(158, 206, 106, 0.25);
+    --bg: #f3f6fa;
+    --surface: #ffffff;
+    --surface-2: #edf2f7;
+    --border: #d5dde9;
+    --text: #151923;
+    --muted: #5a647a;
+    --ok-border: #3d7d15;
+    --ok-bg: #eaf5e2;
+    --ok-text: #2a5b0c;
+    --bad-border: #c93b52;
+    --bad-bg: #fdecef;
+    --bad-text: #9e1f35;
+    --warn-border: #b37416;
+    --warn-bg: #fdf5e6;
+    --warn-text: #855208;
+    --shadow: 0 8px 24px rgba(21, 25, 35, 0.08);
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    padding: 20px 24px 32px;
+    background: var(--bg);
+    color: var(--text);
+    font: 14px/1.5 var(--sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .app {
+    max-width: 1140px;
+    margin: 0 auto;
+  }
+
+  /* Header */
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 18px;
+    flex-wrap: wrap;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .brand-mark {
+    width: 34px;
+    height: 34px;
+    flex-shrink: 0;
+  }
+
+  .brand h1 {
+    font-size: 1.15rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    margin: 0;
+    line-height: 1.2;
+  }
+
+  .brand p {
+    margin: 0;
+    font-size: 0.82rem;
+    color: var(--muted);
+  }
+
+  .toolbar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  button {
+    font: inherit;
+    color: var(--text);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 7px 12px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.84rem;
+    font-weight: 500;
+    transition: border-color 0.15s ease, background 0.15s ease, transform 0.08s ease;
+  }
+
+  button:hover {
+    border-color: var(--accent);
+    background: var(--surface-2);
+  }
+
+  button:active {
+    transform: translateY(1px);
+  }
+
+  button:focus-visible,
+  input:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  button.primary {
+    background: #9ece6a;
+    color: #0f1410;
+    border-color: #9ece6a;
+    font-weight: 600;
+  }
+
+  button.primary:hover {
+    background: #b0db7f;
+    border-color: #b0db7f;
+  }
+
+  /* Grid */
+  .grid {
+    display: grid;
+    grid-template-columns: 472px 1fr;
+    gap: 18px;
+    align-items: start;
+  }
+
+  @media (max-width: 960px) {
+    .grid {
+      grid-template-columns: 1fr;
     }
   }
-  * { box-sizing: border-box; }
-  body {
-    margin: 0; padding: 2rem 1.25rem 4rem; background: var(--bg); color: var(--fg);
-    font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+
+  .col {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
   }
-  main { max-width: 700px; margin: 0 auto; }
-  h1 { font-size: 1.25rem; font-weight: 600; margin: 0 0 .25rem; }
-  p.lede { color: var(--muted); margin: 0 0 1.5rem; }
-  .row { display: flex; gap: 1rem; margin-bottom: 1rem; flex-wrap: wrap; }
-  .field { display: flex; align-items: center; gap: .5rem; }
-  .field label { font-size: .85rem; color: var(--muted); width: 5.5rem; }
-  input[type="color"] { width: 2.5rem; height: 2.2rem; border: 1px solid var(--border); border-radius: 6px; padding: 2px; background: var(--panel); }
-  input[type="text"] {
-    width: 8rem; font-family: var(--mono); font-size: 13px; padding: .5rem .6rem;
-    background: var(--panel); color: var(--fg); border: 1px solid var(--border); border-radius: 6px;
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+    box-shadow: var(--shadow);
   }
-  #preview {
-    border: 1px solid var(--border); border-radius: 6px; padding: 2rem; text-align: center;
-    font-size: 1.4rem; margin-bottom: 1rem;
+
+  .card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
   }
-  #ratio { font-size: 1.6rem; font-weight: 600; font-family: var(--mono); }
-  .badges { display: flex; gap: .5rem; margin: .75rem 0 1.25rem; flex-wrap: wrap; }
-  .badge { padding: .3rem .7rem; border-radius: 999px; font-size: .8rem; border: 1px solid var(--border); }
-  .badge.pass { border-color: var(--ok-border); background: var(--ok-bg); }
-  .badge.fail { border-color: var(--bad-border); background: var(--bad-bg); }
-  #suggestion { font-size: .9rem; color: var(--muted); }
-  #suggestion a { color: inherit; font-family: var(--mono); cursor: pointer; text-decoration: underline; }
+
+  .card-title {
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+    margin: 0;
+  }
+
+  /* Color Inputs */
+  .color-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    position: relative;
+  }
+
+  .color-box {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 11px 12px;
+  }
+
+  .color-box-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 8px;
+  }
+
+  .color-label {
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  .color-input-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  input[type="color"] {
+    width: 34px;
+    height: 30px;
+    padding: 2px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    cursor: pointer;
+  }
+
+  input[type="text"].color-text {
+    width: 150px;
+    font-family: var(--mono);
+    font-size: 0.84rem;
+    padding: 5px 9px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+  }
+
+  input[type="text"].color-text.invalid {
+    border-color: var(--bad-border);
+  }
+
+  .readouts {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .readout-chip {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 4px 8px;
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    color: var(--muted);
+    white-space: nowrap;
+    cursor: pointer;
+    text-align: left;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    width: auto;
+  }
+
+  .readout-chip strong {
+    color: var(--text);
+    font-weight: 600;
+  }
+
+  .swap-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 10px;
+  }
+
+  .presets {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .preset-btn {
+    padding: 4px 8px;
+    font-size: 0.75rem;
+    border-radius: 999px;
+    background: var(--surface-2);
+  }
+
+  .preset-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    border: 1px solid rgba(128, 128, 128, 0.45);
+    display: inline-block;
+  }
+
+  /* Scores */
+  .scores-split {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+
+  .score-box {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px;
+  }
+
+  .score-label {
+    font-size: 0.74rem;
+    font-weight: 600;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 4px;
+  }
+
+  .score-value {
+    font-family: var(--mono);
+    font-size: 1.7rem;
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+  }
+
+  .score-sub {
+    margin-top: 4px;
+    font-size: 0.76rem;
+    color: var(--muted);
+  }
+
+  .badges-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 8px;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+  }
+
+  .badge.pass {
+    border-color: var(--ok-border);
+    background: var(--ok-bg);
+    color: var(--ok-text);
+  }
+
+  .badge.fail {
+    border-color: var(--bad-border);
+    background: var(--bad-bg);
+    color: var(--bad-text);
+  }
+
+  .badge.warn {
+    border-color: var(--warn-border);
+    background: var(--warn-bg);
+    color: var(--warn-text);
+  }
+
+  .suggest-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    font-size: 0.82rem;
+  }
+
+  .suggest-banner.needs-fix {
+    border-color: var(--warn-border);
+    background: var(--warn-bg);
+  }
+
+  .suggest-banner.all-good {
+    border-color: var(--ok-border);
+    background: var(--ok-bg);
+  }
+
+  .swatch-inline {
+    display: inline-block;
+    width: 11px;
+    height: 11px;
+    border-radius: 3px;
+    border: 1px solid rgba(128, 128, 128, 0.5);
+    vertical-align: -1px;
+    margin-right: 4px;
+  }
+
+  /* Preview Card */
+  .cvd-tabs {
+    display: flex;
+    gap: 4px;
+    flex-wrap: wrap;
+  }
+
+  .cvd-tab {
+    padding: 4px 9px;
+    font-size: 0.75rem;
+    border-radius: 6px;
+    background: var(--surface-2);
+  }
+
+  .cvd-tab.active {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+    color: var(--text);
+    font-weight: 600;
+  }
+
+  .ui-stage {
+    border-radius: 10px;
+    padding: 20px;
+    border: 1px solid var(--border);
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+
+  .ui-stage-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 10px;
+    flex-wrap: wrap;
+  }
+
+  .ui-stage-title {
+    margin: 0;
+    font-size: 1.35rem;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+  }
+
+  .ui-badge-row {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .ui-pill {
+    font-size: 0.74rem;
+    font-weight: 600;
+    padding: 3px 9px;
+    border-radius: 999px;
+    border: 1px solid currentColor;
+  }
+
+  .ui-pill-solid {
+    font-size: 0.74rem;
+    font-weight: 700;
+    padding: 3px 9px;
+    border-radius: 999px;
+  }
+
+  .ui-body {
+    margin: 0 0 14px;
+    font-size: 0.96rem;
+    line-height: 1.55;
+  }
+
+  .ui-caption {
+    margin: 0 0 14px;
+    font-size: 0.78rem;
+    opacity: 0.88;
+  }
+
+  .ui-controls-row {
+    display: grid;
+    grid-template-columns: auto auto 1fr;
+    gap: 10px;
+    align-items: center;
+  }
+
+  @media (max-width: 600px) {
+    .ui-controls-row {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .ui-btn-solid {
+    border: 1.5px solid transparent;
+    border-radius: 7px;
+    padding: 8px 14px;
+    font-size: 0.84rem;
+    font-weight: 700;
+    cursor: default;
+  }
+
+  .ui-btn-outline {
+    background: transparent;
+    border: 1.5px solid currentColor;
+    border-radius: 7px;
+    padding: 8px 14px;
+    font-size: 0.84rem;
+    font-weight: 600;
+    cursor: default;
+  }
+
+  .ui-input-mock {
+    width: 100%;
+    padding: 8px 11px;
+    border-radius: 7px;
+    border: 1.5px solid currentColor;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-size: 0.84rem;
+  }
+
+  /* CVD Strip */
+  .cvd-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  @media (max-width: 640px) {
+    .cvd-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .cvd-card {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 11px 12px;
+    cursor: pointer;
+    text-align: left;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    width: 100%;
+  }
+
+  .cvd-card.active {
+    border-color: var(--accent);
+  }
+
+  .cvd-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    width: 100%;
+    font-size: 0.78rem;
+    font-weight: 600;
+  }
+
+  .cvd-ratio {
+    font-family: var(--mono);
+    font-size: 0.75rem;
+    color: var(--muted);
+  }
+
+  .cvd-sample {
+    width: 100%;
+    border-radius: 7px;
+    padding: 10px 12px;
+    border: 1px solid rgba(128, 128, 128, 0.28);
+    font-size: 0.88rem;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .cvd-hexes {
+    font-family: var(--mono);
+    font-size: 0.7rem;
+    color: var(--muted);
+  }
+
+  .mono { font-family: var(--mono); }
 </style>
 </head>
 <body>
-<main>
-  <h1>color-contrast</h1>
-  <p class="lede">WCAG contrast ratio checker with an accessible-pair suggestion.</p>
-
-  <div class="row">
-    <div class="field">
-      <label for="fg-picker">Text</label>
-      <input type="color" id="fg-picker" value="#767676">
-      <input type="text" id="fg-hex" value="#767676">
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <svg class="brand-mark" viewBox="0 0 64 64" aria-hidden="true">
+        <rect x="4" y="4" width="56" height="56" rx="14" fill="#161923" stroke="#9ece6a" stroke-width="3"/>
+        <circle cx="32" cy="32" r="18" fill="none" stroke="#9ece6a" stroke-width="3"/>
+        <path d="M32 14 A18 18 0 0 1 32 50 Z" fill="#9ece6a"/>
+        <circle cx="24" cy="32" r="4" fill="#9ece6a"/>
+        <circle cx="40" cy="32" r="4" fill="#161923"/>
+      </svg>
+      <div>
+        <h1>color-contrast</h1>
+        <p>Offline WCAG 2.1 &amp; APCA perceptual contrast workbench</p>
+      </div>
     </div>
-    <div class="field">
-      <label for="bg-picker">Background</label>
-      <input type="color" id="bg-picker" value="#ffffff">
-      <input type="text" id="bg-hex" value="#ffffff">
+
+    <div class="toolbar">
+      <button type="button" class="primary" id="suggest-btn">Suggest accessible pair</button>
+      <button type="button" id="copy-css-btn">Copy CSS variables</button>
+      <button type="button" id="theme-toggle-btn" aria-label="Toggle color theme">Light mode</button>
     </div>
-  </div>
+  </header>
 
-  <div id="preview">The quick brown fox jumps over the lazy dog</div>
+  <main class="grid">
+    <div class="col">
+      <section class="card" aria-label="Color inputs">
+        <div class="card-head">
+          <h2 class="card-title">Color Pair</h2>
+          <button type="button" id="swap-btn" title="Swap foreground and background colors">⇄ Swap colors</button>
+        </div>
 
-  <div id="ratio">-</div>
-  <div class="badges" id="badges"></div>
-  <div id="suggestion"></div>
-</main>
+        <div class="color-stack">
+          <div class="color-box">
+            <div class="color-box-top">
+              <label class="color-label" for="fg-text">Foreground (Text)</label>
+              <div class="color-input-group">
+                <input type="color" id="fg-picker" value="#9ece6a" aria-label="Foreground color picker">
+                <input type="text" id="fg-text" class="color-text" value="#9ece6a" spellcheck="false" autocomplete="off" placeholder="#hex, rgb(), hsl()">
+              </div>
+            </div>
+            <div class="readouts">
+              <button type="button" class="readout-chip" id="fg-hex-readout" title="Click to copy Hex"></button>
+              <button type="button" class="readout-chip" id="fg-rgb-readout" title="Click to copy RGB"></button>
+              <button type="button" class="readout-chip" id="fg-hsl-readout" title="Click to copy HSL"></button>
+            </div>
+          </div>
 
-<script>
+          <div class="color-box">
+            <div class="color-box-top">
+              <label class="color-label" for="bg-text">Background</label>
+              <div class="color-input-group">
+                <input type="color" id="bg-picker" value="#161923" aria-label="Background color picker">
+                <input type="text" id="bg-text" class="color-text" value="#161923" spellcheck="false" autocomplete="off" placeholder="#hex, rgb(), hsl()">
+              </div>
+            </div>
+            <div class="readouts">
+              <button type="button" class="readout-chip" id="bg-hex-readout" title="Click to copy Hex"></button>
+              <button type="button" class="readout-chip" id="bg-rgb-readout" title="Click to copy RGB"></button>
+              <button type="button" class="readout-chip" id="bg-hsl-readout" title="Click to copy HSL"></button>
+            </div>
+          </div>
+        </div>
+
+        <div class="swap-row">
+          <div class="presets" id="presets"></div>
+        </div>
+      </section>
+
+      <section class="card" aria-label="Contrast scores">
+        <div class="card-head">
+          <h2 class="card-title">Contrast Scores</h2>
+          <span class="mono" id="lum-readout" style="font-size:0.74rem;color:var(--muted);"></span>
+        </div>
+
+        <div class="scores-split">
+          <div class="score-box">
+            <div class="score-label">
+              <span>WCAG 2.1</span>
+              <span id="wcag-grade"></span>
+            </div>
+            <div class="score-value" id="wcag-ratio">-</div>
+            <div class="score-sub" id="wcag-sub">Relative luminance ratio</div>
+          </div>
+
+          <div class="score-box">
+            <div class="score-label">
+              <span>APCA (W3)</span>
+              <span id="apca-polarity"></span>
+            </div>
+            <div class="score-value" id="apca-lc">-</div>
+            <div class="score-sub" id="apca-sub">Perceptual lightness contrast</div>
+          </div>
+        </div>
+
+        <div class="badges-grid" id="wcag-badges"></div>
+        <div class="badges-grid" id="apca-badges" style="margin-bottom:12px;"></div>
+
+        <div class="suggest-banner" id="suggest-banner"></div>
+      </section>
+    </div>
+
+    <div class="col">
+      <section class="card" aria-label="Live UI component preview">
+        <div class="card-head">
+          <h2 class="card-title">Live UI Component Preview</h2>
+          <div class="cvd-tabs" id="cvd-tabs">
+            <button type="button" class="cvd-tab active" data-cvd="normal">Normal</button>
+            <button type="button" class="cvd-tab" data-cvd="protanopia">Protanopia</button>
+            <button type="button" class="cvd-tab" data-cvd="deuteranopia">Deuteranopia</button>
+            <button type="button" class="cvd-tab" data-cvd="tritanopia">Tritanopia</button>
+          </div>
+        </div>
+
+        <div class="ui-stage" id="ui-stage">
+          <div class="ui-stage-header">
+            <h3 class="ui-stage-title">Accessible UI Preview</h3>
+            <div class="ui-badge-row">
+              <span class="ui-pill-solid" id="ui-pill-solid">Status: Active</span>
+              <span class="ui-pill">WCAG + APCA</span>
+            </div>
+          </div>
+          <p class="ui-body">
+            Good contrast keeps interface copy effortless to scan across lighting conditions. The quick brown fox jumps over the lazy dog while preserving crisp legibility for buttons, labels, and form fields.
+          </p>
+          <p class="ui-caption">
+            12px supporting caption · 0123456789 · Minimum targets: 4.5:1 normal text, 3.0:1 UI graphics, Lc 60–75 body copy.
+          </p>
+          <div class="ui-controls-row">
+            <span class="ui-btn-solid" id="ui-btn-solid">Primary Action</span>
+            <span class="ui-btn-outline">Secondary</span>
+            <input type="text" class="ui-input-mock" value="Input field text sample" aria-label="Preview input field">
+          </div>
+        </div>
+      </section>
+
+      <section class="card" aria-label="Color-blindness simulation">
+        <div class="card-head">
+          <h2 class="card-title">Color-Blindness Simulation</h2>
+          <span style="font-size:0.75rem;color:var(--muted);">Click a card to inspect in preview</span>
+        </div>
+
+        <div class="cvd-grid" id="cvd-grid"></div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<script id="color-engine">
+function clamp(v, min, max) {
+  return Math.min(max, Math.max(min, v));
+}
+
 function hexToRgb(hex) {
-  hex = hex.replace("#", "").trim();
-  if (hex.length === 3) hex = hex.split("").map((c) => c + c).join("");
-  if (!/^[0-9a-fA-F]{6}$/.test(hex)) return null;
-  const num = parseInt(hex, 16);
+  if (typeof hex !== "string") return null;
+  let clean = hex.trim().replace(/^#/, "");
+  if (clean.length === 3) {
+    clean = clean.split("").map((c) => c + c).join("");
+  }
+  if (!/^[0-9a-fA-F]{6}$/.test(clean)) return null;
+  const num = parseInt(clean, 16);
   return [(num >> 16) & 255, (num >> 8) & 255, num & 255];
 }
 
 function rgbToHex([r, g, b]) {
-  return "#" + [r, g, b].map((c) => Math.round(c).toString(16).padStart(2, "0")).join("");
-}
-
-function relativeLuminance([r, g, b]) {
-  const linearize = (c) => {
-    c /= 255;
-    return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
-  };
-  const [R, G, B] = [r, g, b].map(linearize);
-  return 0.2126 * R + 0.7152 * G + 0.0722 * B;
-}
-
-function contrastRatio(rgb1, rgb2) {
-  const L1 = relativeLuminance(rgb1);
-  const L2 = relativeLuminance(rgb2);
-  const [lighter, darker] = L1 > L2 ? [L1, L2] : [L2, L1];
-  return (lighter + 0.05) / (darker + 0.05);
+  return "#" + [r, g, b].map((c) => clamp(Math.round(c), 0, 255).toString(16).padStart(2, "0")).join("");
 }
 
 function rgbToHsl([r, g, b]) {
-  r /= 255; g /= 255; b /= 255;
-  const max = Math.max(r, g, b), min = Math.min(r, g, b);
-  let h, s, l = (max + min) / 2;
-  if (max === min) { h = s = 0; }
-  else {
+  r /= 255;
+  g /= 255;
+  b /= 255;
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  let h = 0;
+  let s = 0;
+  const l = (max + min) / 2;
+  if (max !== min) {
     const d = max - min;
     s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
     if (max === r) h = (g - b) / d + (g < b ? 6 : 0);
@@ -117,7 +803,13 @@ function rgbToHsl([r, g, b]) {
 }
 
 function hslToRgb([h, s, l]) {
-  if (s === 0) { const v = l * 255; return [v, v, v]; }
+  h = ((h % 1) + 1) % 1;
+  s = clamp(s, 0, 1);
+  l = clamp(l, 0, 1);
+  if (s === 0) {
+    const v = Math.round(l * 255);
+    return [v, v, v];
+  }
   const hue2rgb = (p, q, t) => {
     if (t < 0) t += 1;
     if (t > 1) t -= 1;
@@ -128,92 +820,574 @@ function hslToRgb([h, s, l]) {
   };
   const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
   const p = 2 * l - q;
-  return [hue2rgb(p, q, h + 1 / 3) * 255, hue2rgb(p, q, h) * 255, hue2rgb(p, q, h - 1 / 3) * 255];
+  return [
+    Math.round(clamp(hue2rgb(p, q, h + 1 / 3) * 255, 0, 255)),
+    Math.round(clamp(hue2rgb(p, q, h) * 255, 0, 255)),
+    Math.round(clamp(hue2rgb(p, q, h - 1 / 3) * 255, 0, 255)),
+  ];
 }
 
-// Darkens or lightens the foreground (whichever direction is already
-// further from the background) in HSL lightness steps until it clears
-// the given ratio, or gives up after a full sweep -- some background
-// colors simply have no same-hue foreground that reaches AAA.
-function suggestForAA(fgRgb, bgRgb, targetRatio) {
-  const bgL = relativeLuminance(bgRgb);
-  const [h, s, l] = rgbToHsl(fgRgb);
-  const goDarker = bgL > 0.18; // background is light-ish: darken text; else lighten it
-  for (let step = 0; step <= 100; step++) {
-    const newL = goDarker ? Math.max(0, l - step / 100) : Math.min(1, l + step / 100);
-    const candidate = hslToRgb([h, s, newL]);
-    if (contrastRatio(candidate, bgRgb) >= targetRatio) {
-      return rgbToHex(candidate);
+function parseColor(input) {
+  if (typeof input !== "string") return null;
+  const str = input.trim();
+  const hex = hexToRgb(str);
+  if (hex) return hex;
+
+  const rgbMatch = str.match(/^rgb\(\s*(\d{1,3})\s*[,\s]\s*(\d{1,3})\s*[,\s]\s*(\d{1,3})\s*\)$/i);
+  if (rgbMatch) {
+    const vals = [Number(rgbMatch[1]), Number(rgbMatch[2]), Number(rgbMatch[3])];
+    if (vals.every((n) => Number.isInteger(n) && n >= 0 && n <= 255)) {
+      return vals;
     }
+    return null;
   }
+
+  const hslMatch = str.match(/^hsl\(\s*(\d{1,3}(?:\.\d+)?)\s*(?:deg)?\s*[,\s]\s*(\d{1,3}(?:\.\d+)?)%\s*[,\s]\s*(\d{1,3}(?:\.\d+)?)%\s*\)$/i);
+  if (hslMatch) {
+    const hDeg = Number(hslMatch[1]);
+    const sPct = Number(hslMatch[2]);
+    const lPct = Number(hslMatch[3]);
+    if (hDeg >= 0 && hDeg <= 360 && sPct >= 0 && sPct <= 100 && lPct >= 0 && lPct <= 100) {
+      return hslToRgb([hDeg / 360, sPct / 100, lPct / 100]);
+    }
+    return null;
+  }
+
   return null;
 }
 
-function badge(label, pass) {
-  return `<span class="badge ${pass ? "pass" : "fail"}">${label} ${pass ? "pass" : "fail"}</span>`;
+function formatRgb([r, g, b]) {
+  return `rgb(${Math.round(r)}, ${Math.round(g)}, ${Math.round(b)})`;
+}
+
+function formatHsl(rgb) {
+  const [h, s, l] = rgbToHsl(rgb);
+  return `hsl(${Math.round(h * 360)}, ${Math.round(s * 100)}%, ${Math.round(l * 100)}%)`;
+}
+
+function srgbChannelToLinear(c) {
+  const cs = c / 255;
+  return cs <= 0.04045 ? cs / 12.92 : Math.pow((cs + 0.055) / 1.055, 2.4);
+}
+
+function linearChannelToSrgb(c) {
+  const clamped = clamp(c, 0, 1);
+  const s = clamped <= 0.0031308 ? 12.92 * clamped : 1.055 * Math.pow(clamped, 1 / 2.4) - 0.055;
+  return Math.round(clamp(s * 255, 0, 255));
+}
+
+function relativeLuminance([r, g, b]) {
+  const R = srgbChannelToLinear(r);
+  const G = srgbChannelToLinear(g);
+  const B = srgbChannelToLinear(b);
+  return 0.2126 * R + 0.7152 * G + 0.0722 * B;
+}
+
+function contrastRatio(rgb1, rgb2) {
+  const l1 = relativeLuminance(rgb1);
+  const l2 = relativeLuminance(rgb2);
+  const lighter = Math.max(l1, l2);
+  const darker = Math.min(l1, l2);
+  return (lighter + 0.05) / (darker + 0.05);
+}
+
+function evaluateWcag(ratio) {
+  return {
+    ui: ratio >= 3,
+    aaLarge: ratio >= 3,
+    aaNormal: ratio >= 4.5,
+    aaaLarge: ratio >= 4.5,
+    aaaNormal: ratio >= 7,
+  };
+}
+
+// APCA W3 0.0.98G-4g (SA98G) perceptual contrast
+function apcaLuminance([r, g, b]) {
+  const trc = 2.4;
+  let y =
+    0.2126729 * Math.pow(clamp(r, 0, 255) / 255, trc) +
+    0.7151522 * Math.pow(clamp(g, 0, 255) / 255, trc) +
+    0.0721750 * Math.pow(clamp(b, 0, 255) / 255, trc);
+  const blkThrs = 0.022;
+  const blkClmp = 1.414;
+  if (y < blkThrs) {
+    y += Math.pow(blkThrs - y, blkClmp);
+  }
+  return y;
+}
+
+function apcaContrast(fgRgb, bgRgb) {
+  const yTxt = apcaLuminance(fgRgb);
+  const yBg = apcaLuminance(bgRgb);
+  if (Math.abs(yBg - yTxt) < 0.0005) return 0;
+
+  const normBG = 0.56;
+  const normTXT = 0.57;
+  const revBG = 0.65;
+  const revTXT = 0.62;
+  const scaleBoW = 1.14;
+  const scaleWoB = 1.14;
+  const loClip = 0.1;
+  const loOffset = 0.027;
+
+  if (yBg > yTxt) {
+    const sapc = (Math.pow(yBg, normBG) - Math.pow(yTxt, normTXT)) * scaleBoW;
+    return sapc < loClip ? 0 : (sapc - loOffset) * 100;
+  }
+  const sapc = (Math.pow(yBg, revBG) - Math.pow(yTxt, revTXT)) * scaleWoB;
+  return sapc > -loClip ? 0 : (sapc + loOffset) * 100;
+}
+
+function evaluateApca(lc) {
+  const absLc = Math.abs(lc);
+  let level = "Sub-threshold";
+  if (absLc >= 90) level = "Fluent Body (90+)";
+  else if (absLc >= 75) level = "Body Text (75+)";
+  else if (absLc >= 60) level = "Large / Content (60+)";
+  else if (absLc >= 45) level = "Headlines / UI (45+)";
+  else if (absLc >= 30) level = "Spot / Icons (30+)";
+  else if (absLc >= 15) level = "Dividers only (15+)";
+
+  return {
+    absLc,
+    polarity: lc >= 0 ? "Dark on Light" : "Light on Dark",
+    level,
+    body: absLc >= 75,
+    large: absLc >= 60,
+    ui: absLc >= 45,
+    spot: absLc >= 30,
+  };
+}
+
+// Machado et al. (2009) linear-sRGB color vision deficiency simulation matrices
+const CVD_MATRICES = {
+  protanopia: [
+    [0.152286, 1.052583, -0.204868],
+    [0.114503, 0.786281, 0.099216],
+    [-0.003882, -0.048116, 1.051998],
+  ],
+  deuteranopia: [
+    [0.367322, 0.860646, -0.227968],
+    [0.280085, 0.672501, 0.047413],
+    [-0.01182, 0.04294, 0.968881],
+  ],
+  tritanopia: [
+    [1.255528, -0.076749, -0.178779],
+    [-0.078411, 0.930809, 0.147602],
+    [0.004733, 0.691367, 0.3039],
+  ],
+};
+
+function simulateColorBlindness(rgb, type) {
+  if (!type || type === "normal") return [...rgb];
+  const mat = CVD_MATRICES[type];
+  if (!mat) throw new Error(`Unknown CVD simulation type: ${type}`);
+  const lr = srgbChannelToLinear(rgb[0]);
+  const lg = srgbChannelToLinear(rgb[1]);
+  const lb = srgbChannelToLinear(rgb[2]);
+  return [
+    linearChannelToSrgb(mat[0][0] * lr + mat[0][1] * lg + mat[0][2] * lb),
+    linearChannelToSrgb(mat[1][0] * lr + mat[1][1] * lg + mat[1][2] * lb),
+    linearChannelToSrgb(mat[2][0] * lr + mat[2][1] * lg + mat[2][2] * lb),
+  ];
+}
+
+function suggestForeground(fgRgb, bgRgb, targetRatio = 4.5) {
+  if (contrastRatio(fgRgb, bgRgb) >= targetRatio) {
+    return rgbToHex(fgRgb);
+  }
+  const bgL = relativeLuminance(bgRgb);
+  const [h, s, l] = rgbToHsl(fgRgb);
+  const primaryDarker = bgL > 0.1791;
+
+  const sweep = (goDarker) => {
+    for (let step = 0; step <= 200; step++) {
+      const newL = goDarker ? Math.max(0, l - step / 200) : Math.min(1, l + step / 200);
+      const candidate = hslToRgb([h, s, newL]);
+      if (contrastRatio(candidate, bgRgb) >= targetRatio) {
+        return rgbToHex(candidate);
+      }
+      if ((goDarker && newL === 0) || (!goDarker && newL === 1)) break;
+    }
+    return null;
+  };
+
+  return sweep(primaryDarker) || sweep(!primaryDarker);
+}
+
+function suggestAccessiblePair(fgRgb, bgRgb, targetRatio = 4.5) {
+  const currentRatio = contrastRatio(fgRgb, bgRgb);
+  if (currentRatio >= targetRatio) {
+    return {
+      fg: rgbToHex(fgRgb),
+      bg: rgbToHex(bgRgb),
+      ratio: currentRatio,
+      changed: false,
+    };
+  }
+
+  const fgOnly = suggestForeground(fgRgb, bgRgb, targetRatio);
+  if (fgOnly) {
+    const newFg = hexToRgb(fgOnly);
+    return {
+      fg: fgOnly,
+      bg: rgbToHex(bgRgb),
+      ratio: contrastRatio(newFg, bgRgb),
+      changed: true,
+    };
+  }
+
+  // Mid-tone backgrounds cannot always reach AAA by moving foreground alone:
+  // gently push fg and bg lightness apart along their existing hues.
+  const [fh, fs, fl] = rgbToHsl(fgRgb);
+  const [bh, bs, bl] = rgbToHsl(bgRgb);
+  const fgGoesDarker = fl <= bl;
+  let best = null;
+
+  for (let step = 1; step <= 100; step++) {
+    const t = step / 100;
+    const candFl = fgGoesDarker ? Math.max(0, fl - t) : Math.min(1, fl + t);
+    const candBl = fgGoesDarker ? Math.min(1, bl + t) : Math.max(0, bl - t);
+    const candFg = hslToRgb([fh, fs, candFl]);
+    const candBg = hslToRgb([bh, bs, candBl]);
+    const ratio = contrastRatio(candFg, candBg);
+    if (ratio >= targetRatio) {
+      best = {
+        fg: rgbToHex(candFg),
+        bg: rgbToHex(candBg),
+        ratio,
+        changed: true,
+      };
+      break;
+    }
+  }
+
+  return best || {
+    fg: fgGoesDarker ? "#000000" : "#ffffff",
+    bg: fgGoesDarker ? "#ffffff" : "#000000",
+    ratio: 21,
+    changed: true,
+  };
+}
+
+function buildCssVariables(fgRgb, bgRgb) {
+  const fgHex = rgbToHex(fgRgb);
+  const bgHex = rgbToHex(bgRgb);
+  return [
+    ":root {",
+    `  --color-fg: ${fgHex};`,
+    `  --color-bg: ${bgHex};`,
+    `  --color-fg-rgb: ${fgRgb.join(", ")};`,
+    `  --color-bg-rgb: ${bgRgb.join(", ")};`,
+    `  --color-fg-hsl: ${formatHsl(fgRgb)};`,
+    `  --color-bg-hsl: ${formatHsl(bgRgb)};`,
+    "}",
+  ].join("\n");
+}
+</script>
+
+<script>
+const PRESETS = [
+  { name: "Sage Night", fg: "#9ece6a", bg: "#161923" },
+  { name: "Ink Paper", fg: "#1a1f2c", bg: "#f8fafc" },
+  { name: "Sky Slate", fg: "#7dcfff", bg: "#1a1b26" },
+  { name: "Soft Coral", fg: "#e07a7a", bg: "#f4f1ee" },
+];
+
+const state = {
+  fg: [158, 206, 106],
+  bg: [22, 25, 35],
+  cvd: "normal",
+};
+
+const els = {
+  fgPicker: document.getElementById("fg-picker"),
+  bgPicker: document.getElementById("bg-picker"),
+  fgText: document.getElementById("fg-text"),
+  bgText: document.getElementById("bg-text"),
+  fgHexReadout: document.getElementById("fg-hex-readout"),
+  fgRgbReadout: document.getElementById("fg-rgb-readout"),
+  fgHslReadout: document.getElementById("fg-hsl-readout"),
+  bgHexReadout: document.getElementById("bg-hex-readout"),
+  bgRgbReadout: document.getElementById("bg-rgb-readout"),
+  bgHslReadout: document.getElementById("bg-hsl-readout"),
+  lumReadout: document.getElementById("lum-readout"),
+  wcagRatio: document.getElementById("wcag-ratio"),
+  wcagGrade: document.getElementById("wcag-grade"),
+  wcagSub: document.getElementById("wcag-sub"),
+  wcagBadges: document.getElementById("wcag-badges"),
+  apcaLc: document.getElementById("apca-lc"),
+  apcaPolarity: document.getElementById("apca-polarity"),
+  apcaSub: document.getElementById("apca-sub"),
+  apcaBadges: document.getElementById("apca-badges"),
+  suggestBanner: document.getElementById("suggest-banner"),
+  suggestBtn: document.getElementById("suggest-btn"),
+  swapBtn: document.getElementById("swap-btn"),
+  copyCssBtn: document.getElementById("copy-css-btn"),
+  themeToggleBtn: document.getElementById("theme-toggle-btn"),
+  uiStage: document.getElementById("ui-stage"),
+  uiPillSolid: document.getElementById("ui-pill-solid"),
+  uiBtnSolid: document.getElementById("ui-btn-solid"),
+  cvdGrid: document.getElementById("cvd-grid"),
+  cvdTabs: document.getElementById("cvd-tabs"),
+  presets: document.getElementById("presets"),
+};
+
+function makeBadge(label, status) {
+  const cls = status === true ? "pass" : status === false ? "fail" : "warn";
+  const icon = status === true ? "✓" : status === false ? "✕" : "•";
+  return `<span class="badge ${cls}">${icon} ${label}</span>`;
+}
+
+function copyText(text, triggerEl, restoreHtml) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).catch(() => {});
+  }
+  if (triggerEl) {
+    triggerEl.innerHTML = "Copied!";
+    clearTimeout(triggerEl._copyTimer);
+    triggerEl._copyTimer = setTimeout(() => {
+      triggerEl.innerHTML = restoreHtml;
+    }, 1100);
+  }
+}
+
+function setPair(fgRgb, bgRgb, syncInputs = true) {
+  state.fg = fgRgb;
+  state.bg = bgRgb;
+  if (syncInputs) {
+    els.fgText.value = rgbToHex(fgRgb);
+    els.bgText.value = rgbToHex(bgRgb);
+    els.fgText.classList.remove("invalid");
+    els.bgText.classList.remove("invalid");
+  }
+  render();
+}
+
+function renderPresets() {
+  els.presets.innerHTML = PRESETS.map(
+    (p, idx) =>
+      `<button type="button" class="preset-btn" data-preset="${idx}">` +
+      `<span class="preset-dot" style="background:${p.fg}"></span>` +
+      `<span class="preset-dot" style="background:${p.bg};margin-left:-4px"></span>` +
+      `${p.name}</button>`
+  ).join("");
+  els.presets.querySelectorAll("[data-preset]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const p = PRESETS[Number(btn.dataset.preset)];
+      setPair(hexToRgb(p.fg), hexToRgb(p.bg));
+    });
+  });
 }
 
 function render() {
-  const fgHex = document.getElementById("fg-hex").value;
-  const bgHex = document.getElementById("bg-hex").value;
-  const fgRgb = hexToRgb(fgHex);
-  const bgRgb = hexToRgb(bgHex);
-  const suggestionEl = document.getElementById("suggestion");
+  const fgHex = rgbToHex(state.fg);
+  const bgHex = rgbToHex(state.bg);
 
-  if (!fgRgb || !bgRgb) {
-    document.getElementById("ratio").textContent = "invalid hex color";
-    document.getElementById("badges").innerHTML = "";
-    suggestionEl.textContent = "";
+  els.fgPicker.value = fgHex;
+  els.bgPicker.value = bgHex;
+
+  const fgRgbText = `${state.fg[0]}, ${state.fg[1]}, ${state.fg[2]}`;
+  const bgRgbText = `${state.bg[0]}, ${state.bg[1]}, ${state.bg[2]}`;
+  const fgHslText = formatHsl(state.fg);
+  const bgHslText = formatHsl(state.bg);
+
+  els.fgHexReadout.innerHTML = `HEX <strong>${fgHex}</strong>`;
+  els.fgRgbReadout.innerHTML = `RGB <strong>${fgRgbText}</strong>`;
+  els.fgHslReadout.innerHTML = `<strong>${fgHslText}</strong>`;
+  els.bgHexReadout.innerHTML = `HEX <strong>${bgHex}</strong>`;
+  els.bgRgbReadout.innerHTML = `RGB <strong>${bgRgbText}</strong>`;
+  els.bgHslReadout.innerHTML = `<strong>${bgHslText}</strong>`;
+
+  const lumFg = relativeLuminance(state.fg);
+  const lumBg = relativeLuminance(state.bg);
+  els.lumReadout.textContent = `Lfg ${lumFg.toFixed(3)} · Lbg ${lumBg.toFixed(3)}`;
+
+  const ratio = contrastRatio(state.fg, state.bg);
+  const wcag = evaluateWcag(ratio);
+  els.wcagRatio.textContent = `${ratio.toFixed(2)}:1`;
+  els.wcagGrade.textContent = wcag.aaaNormal ? "AAA" : wcag.aaNormal ? "AA" : wcag.aaLarge ? "AA Large" : "Fail";
+  els.wcagSub.textContent = wcag.aaaNormal
+    ? "Meets enhanced AAA body text"
+    : wcag.aaNormal
+      ? "Meets standard AA body text"
+      : wcag.aaLarge
+        ? "Large text & UI only"
+        : "Below minimum 3.0:1 threshold";
+
+  els.wcagBadges.innerHTML = [
+    makeBadge("AA Normal 4.5", wcag.aaNormal),
+    makeBadge("AAA Normal 7.0", wcag.aaaNormal),
+    makeBadge("AA Large 3.0", wcag.aaLarge),
+    makeBadge("AAA Large 4.5", wcag.aaaLarge),
+    makeBadge("UI Graphics 3.0", wcag.ui),
+  ].join("");
+
+  const lc = apcaContrast(state.fg, state.bg);
+  const apca = evaluateApca(lc);
+  const sign = lc > 0 ? "+" : "";
+  els.apcaLc.textContent = `Lc ${sign}${lc.toFixed(1)}`;
+  els.apcaPolarity.textContent = apca.polarity;
+  els.apcaSub.textContent = apca.level;
+  els.apcaBadges.innerHTML = [
+    makeBadge("Body ≥75", apca.body),
+    makeBadge("Large ≥60", apca.large),
+    makeBadge("UI/Head ≥45", apca.ui),
+    makeBadge("Spot ≥30", apca.spot),
+  ].join("");
+
+  // Accessible suggestion banner
+  const targetRatio = ratio < 4.5 ? 4.5 : 7.0;
+  const targetLabel = ratio < 4.5 ? "AA (4.5:1)" : "AAA (7.0:1)";
+  if (ratio < 4.5) {
+    const fix = suggestAccessiblePair(state.fg, state.bg, 4.5);
+    els.suggestBanner.className = "suggest-banner needs-fix";
+    els.suggestBanner.innerHTML =
+      `<span>Fails AA body text. Suggested: <span class="swatch-inline" style="background:${fix.fg}"></span><strong class="mono">${fix.fg}</strong> on <span class="swatch-inline" style="background:${fix.bg}"></span><strong class="mono">${fix.bg}</strong> (${fix.ratio.toFixed(2)}:1)</span>` +
+      `<button type="button" id="inline-apply-btn">Apply fix</button>`;
+    document.getElementById("inline-apply-btn").addEventListener("click", () => {
+      setPair(hexToRgb(fix.fg), hexToRgb(fix.bg));
+    });
+  } else if (ratio < 7.0) {
+    const fix = suggestAccessiblePair(state.fg, state.bg, 7.0);
+    els.suggestBanner.className = "suggest-banner";
+    els.suggestBanner.innerHTML =
+      `<span>Passes AA. Upgrade to AAA (${targetLabel}): <span class="swatch-inline" style="background:${fix.fg}"></span><strong class="mono">${fix.fg}</strong> (${fix.ratio.toFixed(2)}:1)</span>` +
+      `<button type="button" id="inline-apply-btn">Upgrade AAA</button>`;
+    document.getElementById("inline-apply-btn").addEventListener("click", () => {
+      setPair(hexToRgb(fix.fg), hexToRgb(fix.bg));
+    });
+  } else {
+    els.suggestBanner.className = "suggest-banner all-good";
+    els.suggestBanner.innerHTML =
+      `<span>Passes WCAG AAA (${ratio.toFixed(2)}:1) and APCA (${apca.level}).</span>` +
+      `<span class="mono" style="font-size:0.75rem;opacity:0.85;white-space:nowrap;">Target: ${targetLabel}</span>`;
+  }
+
+  // Live UI component preview (with active CVD mode)
+  const simFg = simulateColorBlindness(state.fg, state.cvd);
+  const simBg = simulateColorBlindness(state.bg, state.cvd);
+  const simFgHex = rgbToHex(simFg);
+  const simBgHex = rgbToHex(simBg);
+
+  els.uiStage.style.color = simFgHex;
+  els.uiStage.style.backgroundColor = simBgHex;
+  els.uiStage.style.borderColor = simFgHex + "33";
+  els.uiBtnSolid.style.backgroundColor = simFgHex;
+  els.uiBtnSolid.style.color = simBgHex;
+  els.uiPillSolid.style.backgroundColor = simFgHex;
+  els.uiPillSolid.style.color = simBgHex;
+
+  // Color-blindness simulation cards
+  const cvdModes = [
+    { id: "protanopia", label: "Protanopia", desc: "No L-cones (red-blind)" },
+    { id: "deuteranopia", label: "Deuteranopia", desc: "No M-cones (green-blind)" },
+    { id: "tritanopia", label: "Tritanopia", desc: "No S-cones (blue-blind)" },
+  ];
+  els.cvdGrid.innerHTML = cvdModes
+    .map((m) => {
+      const mFg = simulateColorBlindness(state.fg, m.id);
+      const mBg = simulateColorBlindness(state.bg, m.id);
+      const mRatio = contrastRatio(mFg, mBg);
+      const activeCls = state.cvd === m.id ? " active" : "";
+      return (
+        `<button type="button" class="cvd-card${activeCls}" data-cvd-card="${m.id}">` +
+        `<div class="cvd-card-head"><span>${m.label}</span><span class="cvd-ratio">${mRatio.toFixed(2)}:1</span></div>` +
+        `<div class="cvd-sample" style="color:${rgbToHex(mFg)};background:${rgbToHex(mBg)}">` +
+        `<span>Aa Sample</span><span style="font-size:0.72rem;opacity:0.85;">${mRatio >= 4.5 ? "AA" : mRatio >= 3 ? "Large" : "Low"}</span>` +
+        `</div>` +
+        `<div class="cvd-hexes">${rgbToHex(mFg)} on ${rgbToHex(mBg)}</div>` +
+        `</button>`
+      );
+    })
+    .join("");
+
+  els.cvdGrid.querySelectorAll("[data-cvd-card]").forEach((card) => {
+    card.addEventListener("click", () => {
+      const next = card.dataset.cvdCard;
+      state.cvd = state.cvd === next ? "normal" : next;
+      syncCvdTabs();
+      render();
+    });
+  });
+}
+
+function syncCvdTabs() {
+  els.cvdTabs.querySelectorAll("[data-cvd]").forEach((tab) => {
+    tab.classList.toggle("active", tab.dataset.cvd === state.cvd);
+  });
+}
+
+function handleTextInput(inputEl, which) {
+  const parsed = parseColor(inputEl.value);
+  if (!parsed) {
+    inputEl.classList.add("invalid");
     return;
   }
+  inputEl.classList.remove("invalid");
+  if (which === "fg") state.fg = parsed;
+  else state.bg = parsed;
+  render();
+}
 
-  document.getElementById("fg-picker").value = fgHex.length === 4 ? rgbToHex(fgRgb) : fgHex;
-  document.getElementById("bg-picker").value = bgHex.length === 4 ? rgbToHex(bgRgb) : bgHex;
+els.fgText.addEventListener("input", () => handleTextInput(els.fgText, "fg"));
+els.bgText.addEventListener("input", () => handleTextInput(els.bgText, "bg"));
 
-  const preview = document.getElementById("preview");
-  preview.style.color = fgHex;
-  preview.style.background = bgHex;
+els.fgPicker.addEventListener("input", (e) => {
+  setPair(hexToRgb(e.target.value), state.bg);
+});
+els.bgPicker.addEventListener("input", (e) => {
+  setPair(state.fg, hexToRgb(e.target.value));
+});
 
-  const ratio = contrastRatio(fgRgb, bgRgb);
-  document.getElementById("ratio").textContent = ratio.toFixed(2) + ":1";
+els.swapBtn.addEventListener("click", () => {
+  setPair([...state.bg], [...state.fg]);
+});
 
-  const checks = [
-    ["AA large", ratio >= 3],
-    ["AA normal", ratio >= 4.5],
-    ["AAA large", ratio >= 4.5],
-    ["AAA normal", ratio >= 7],
-  ];
-  document.getElementById("badges").innerHTML = checks.map(([label, pass]) => badge(label, pass)).join("");
-
-  if (ratio < 4.5) {
-    const suggestion = suggestForAA(fgRgb, bgRgb, 4.5);
-    suggestionEl.innerHTML = suggestion
-      ? `Fails AA normal text. Try <a id="apply-suggestion">${suggestion}</a> for the text color instead (${contrastRatio(hexToRgb(suggestion), bgRgb).toFixed(2)}:1).`
-      : "Fails AA normal text, and no same-hue adjustment reaches it -- try a different hue.";
-    const applyLink = document.getElementById("apply-suggestion");
-    if (applyLink) {
-      applyLink.addEventListener("click", () => {
-        document.getElementById("fg-hex").value = suggestion;
-        render();
-      });
-    }
-  } else {
-    suggestionEl.textContent = "";
+els.suggestBtn.addEventListener("click", () => {
+  const currentRatio = contrastRatio(state.fg, state.bg);
+  const target = currentRatio < 4.5 ? 4.5 : 7.0;
+  const fix = suggestAccessiblePair(state.fg, state.bg, target);
+  if (fix.changed) {
+    setPair(hexToRgb(fix.fg), hexToRgb(fix.bg));
   }
-}
-
-for (const id of ["fg-hex", "bg-hex"]) {
-  document.getElementById(id).addEventListener("input", render);
-}
-document.getElementById("fg-picker").addEventListener("input", (e) => {
-  document.getElementById("fg-hex").value = e.target.value;
-  render();
-});
-document.getElementById("bg-picker").addEventListener("input", (e) => {
-  document.getElementById("bg-hex").value = e.target.value;
-  render();
 });
 
+els.copyCssBtn.addEventListener("click", () => {
+  const css = buildCssVariables(state.fg, state.bg);
+  copyText(css, els.copyCssBtn, "Copy CSS variables");
+});
+
+els.themeToggleBtn.addEventListener("click", () => {
+  const html = document.documentElement;
+  const next = html.getAttribute("data-theme") === "dark" ? "light" : "dark";
+  html.setAttribute("data-theme", next);
+  els.themeToggleBtn.textContent = next === "dark" ? "Light mode" : "Dark mode";
+});
+
+els.cvdTabs.querySelectorAll("[data-cvd]").forEach((tab) => {
+  tab.addEventListener("click", () => {
+    state.cvd = tab.dataset.cvd;
+    syncCvdTabs();
+    render();
+  });
+});
+
+// Click readout chips to copy exact color string
+for (const [el, getter] of [
+  [els.fgHexReadout, () => rgbToHex(state.fg)],
+  [els.fgRgbReadout, () => formatRgb(state.fg)],
+  [els.fgHslReadout, () => formatHsl(state.fg)],
+  [els.bgHexReadout, () => rgbToHex(state.bg)],
+  [els.bgRgbReadout, () => formatRgb(state.bg)],
+  [els.bgHslReadout, () => formatHsl(state.bg)],
+]) {
+  el.addEventListener("click", () => {
+    copyText(getter(), el, el.innerHTML);
+  });
+}
+
+renderPresets();
 render();
 </script>
 </body>
