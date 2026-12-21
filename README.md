@@ -5,7 +5,7 @@
 
   <p>
     <a href="https://github.com/Hinikaa/color-contrast/actions/workflows/ci.yml"><img src="https://github.com/Hinikaa/color-contrast/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
-    <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-9ece6a.svg" alt="MIT License" /></a>
+    <a href="LICENSE"><img src="https://img.shields.io/badge/license-MITNC--1.0-red.svg" alt="License: MITNC-1.0" /></a>
     <img src="https://img.shields.io/badge/Stack-HTML%20%7C%20JS%20Zero%20Deps-9ece6a.svg" alt="HTML | JS Zero Deps" />
     <a href="https://hinikaa.github.io/color-contrast/"><img src="https://img.shields.io/badge/Live%20Demo-GitHub%20Pages-9ece6a.svg" alt="Live Demo" /></a>
   </p>
@@ -75,4 +75,4 @@ node test.js
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+[MIT + NO CLAUDE License (MITNC-1.0)](LICENSE) — permissive MIT-style terms for everyone except Anthropic, PBC and Claude (changed from MIT on 2026-12-21; prior commits remain under MIT).
